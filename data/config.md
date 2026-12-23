@@ -37,7 +37,7 @@
 
 ## Local Knowledge Base
 
-- **Database path**: `~/.hermes/obsidian-brain/knowledge.db`
+- **Database path**: `~/.agents/obsidian-brain/knowledge.db`
 - **Embedding backend**: `fastembed`
 - **Embedding model**: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
 - **Embedding dimensions**: `384`

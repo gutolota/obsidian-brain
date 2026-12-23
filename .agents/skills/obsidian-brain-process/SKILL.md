@@ -111,6 +111,7 @@ Pick based on the current agent:
 
 | Agent | Command |
 |-------|---------|
+| Claude Code | `/compact` |
 | Gemini CLI / Antigravity | `/compress` |
 | All others | start a new session |
 

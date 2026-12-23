@@ -18,11 +18,12 @@ NC='\033[0m'
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ── Agent definitions ────────────────────────────────────
-# Format: "label|skill_src|skills_dst|data_dir|detect_cmd"
+# Format: "label|skills_dst|data_dir|data_ref|detect_cmd"
+# data_ref replaces ~/.agents/obsidian-brain inside the installed Markdown.
 AGENTS=(
-  "Hermes Agent|.agents/skills|${HERMES_HOME:-$HOME/.hermes}/skills|${HERMES_HOME:-$HOME/.hermes}/obsidian-brain|hermes"
-  "Claude Code|.claude/skills|$HOME/.claude/skills|$HOME/.claude/obsidian-brain|claude"
-  "Universal — Codex, Cursor, Gemini CLI, Copilot +13 more|.agents/skills|$HOME/.agents/skills|$HOME/.agents/obsidian-brain|"
+  "Hermes Agent|${HERMES_HOME:-$HOME/.hermes}/skills|${HERMES_HOME:-$HOME/.hermes}/obsidian-brain|\${HERMES_HOME:-~/.hermes}/obsidian-brain|hermes"
+  "Claude Code|$HOME/.claude/skills|$HOME/.claude/obsidian-brain|~/.claude/obsidian-brain|claude"
+  "Universal — Codex, Cursor, Gemini CLI, Copilot and others|$HOME/.agents/skills|$HOME/.agents/obsidian-brain|~/.agents/obsidian-brain|"
 )
 
 # ── Banner ───────────────────────────────────────────────
@@ -84,71 +85,57 @@ if [ ${#selected[@]} -eq 0 ]; then
 fi
 
 # ── Install each selected agent ──────────────────────────
+render() {  # render <file> <data_ref>: point the file at this agent's data directory
+  sed "s#~/\.agents/obsidian-brain#$2#g" "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
 install_agent() {
-  local label="$1" skill_src="$2" skills_dst="$3" data_dir="$4"
-  local src_path="$SCRIPT_DIR/$skill_src"
+  local label="$1" skills_dst="$2" data_dir="$3" data_ref="$4"
+  local stamp staged target skill_name slash_cmd md name
+  stamp=$(date +%Y%m%d-%H%M%S)
 
   echo -e "${CYAN}── $label ${DIM}────────────────────────────────────────${NC}"
   echo ""
-
-  if [ ! -d "$src_path" ]; then
-    echo -e "  ${YELLOW}⚠${NC}  No skills found at $skill_src — skipping."
-    echo ""
-    return
-  fi
-
   mkdir -p "$skills_dst" "$data_dir"
 
-  # Install skills
   echo -e "  ${DIM}Installing skills...${NC}"
-  for skill_src_dir in "$src_path"/*/; do
+  for skill_src_dir in "$SCRIPT_DIR/.agents/skills"/*/; do
     skill_name=$(basename "$skill_src_dir")
     target="$skills_dst/$skill_name"
+    staged=$(mktemp -d)
+    cp -R "$skill_src_dir." "$staged"
+    while IFS= read -r md; do render "$md" "$data_ref"; done < <(find "$staged" -name '*.md')
+    # Keep a copy of any installed skill that differs from the new version.
+    if [ -d "$target" ] && ! diff -rq -x __pycache__ "$staged" "$target" >/dev/null; then
+      mkdir -p "$data_dir/skill-backups/$stamp"
+      cp -R "$target" "$data_dir/skill-backups/$stamp/$skill_name"
+      echo -e "    ${YELLOW}→${NC} previous $skill_name saved in $data_dir/skill-backups/$stamp"
+    fi
     rm -rf "$target"
-    cp -r "$skill_src_dir" "$target"
+    mkdir -p "$target"
+    cp -R "$staged/." "$target"
+    rm -rf "$staged"
     slash_cmd=$(grep -m1 '^name:' "$target/SKILL.md" | sed 's/name: *//')
     echo -e "    ${GREEN}✓${NC} /${slash_cmd}"
   done
 
-  # Bootstrap user data
   echo ""
   echo -e "  ${DIM}User data (${data_dir})...${NC}"
-  if [ ! -f "$data_dir/config.md" ]; then
-    cp "$SCRIPT_DIR/data/config.md" "$data_dir/config.md"
-    echo -e "    ${GREEN}✓${NC} config.md ${DIM}(new — edit your vault path!)${NC}"
-  else
-    echo -e "    ${YELLOW}→${NC} config.md ${DIM}(preserved)${NC}"
-  fi
-  if [ ! -f "$data_dir/brain-rules.md" ]; then
-    cp "$SCRIPT_DIR/data/brain-rules.md" "$data_dir/brain-rules.md"
-    echo -e "    ${GREEN}✓${NC} brain-rules.md ${DIM}(new)${NC}"
-  else
-    echo -e "    ${YELLOW}→${NC} brain-rules.md ${DIM}(preserved)${NC}"
-  fi
-  if [ ! -f "$data_dir/channel-policy.md" ]; then
-    cp "$SCRIPT_DIR/data/channel-policy.md" "$data_dir/channel-policy.md"
-    echo -e "    ${GREEN}✓${NC} channel-policy.md ${DIM}(new — review shared-channel access!)${NC}"
-  else
-    echo -e "    ${YELLOW}→${NC} channel-policy.md ${DIM}(preserved)${NC}"
-  fi
-  if [ ! -f "$data_dir/task-management-policy.md" ]; then
-    cp "$SCRIPT_DIR/data/task-management-policy.md" "$data_dir/task-management-policy.md"
-    echo -e "    ${GREEN}✓${NC} task-management-policy.md ${DIM}(new)${NC}"
-  else
-    echo -e "    ${YELLOW}→${NC} task-management-policy.md ${DIM}(preserved)${NC}"
-  fi
-  if [ ! -f "$data_dir/plugin-integration.md" ]; then
-    cp "$SCRIPT_DIR/data/plugin-integration.md" "$data_dir/plugin-integration.md"
-    echo -e "    ${GREEN}✓${NC} plugin-integration.md ${DIM}(new)${NC}"
-  else
-    echo -e "    ${YELLOW}→${NC} plugin-integration.md ${DIM}(preserved)${NC}"
-  fi
+  for name in config brain-rules channel-policy task-management-policy plugin-integration; do
+    if [ -f "$data_dir/$name.md" ]; then
+      echo -e "    ${YELLOW}→${NC} $name.md ${DIM}(preserved)${NC}"
+    else
+      cp "$SCRIPT_DIR/data/$name.md" "$data_dir/$name.md"
+      render "$data_dir/$name.md" "$data_ref"
+      echo -e "    ${GREEN}✓${NC} $name.md ${DIM}(new)${NC}"
+    fi
+  done
   echo ""
 }
 
 for idx in "${selected[@]}"; do
-  IFS='|' read -r label skill_src skills_dst data_dir _ <<< "${AGENTS[$idx]}"
-  install_agent "$label" "$skill_src" "$skills_dst" "$data_dir"
+  IFS='|' read -r label skills_dst data_dir data_ref _ <<< "${AGENTS[$idx]}"
+  install_agent "$label" "$skills_dst" "$data_dir" "$data_ref"
 done
 
 # ── kepano companion (Claude Code only) ─────────────────
@@ -191,7 +178,7 @@ echo ""
 echo "  Next steps:"
 echo ""
 for idx in "${selected[@]}"; do
-  IFS='|' read -r label _ _ data_dir _ <<< "${AGENTS[$idx]}"
+  IFS='|' read -r label _ data_dir _ _ <<< "${AGENTS[$idx]}"
   echo -e "  ${CYAN}$label${NC}"
   echo -e "    Edit vault path: ${DIM}$data_dir/config.md${NC}"
   echo ""

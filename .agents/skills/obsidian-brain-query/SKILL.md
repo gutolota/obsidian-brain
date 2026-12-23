@@ -22,7 +22,7 @@ Answer questions from the local vault through Hermes Desktop, CLI, Telegram, or 
 
 ## Prerequisites
 
-Read the active profile configuration and `references/messaging-knowledge-base.md`. The local database defaults to `$HERMES_HOME/obsidian-brain/knowledge.db`. Resolve `$HERMES_HOME` before calling tools.
+Read `~/.agents/obsidian-brain/config.md` and `references/messaging-knowledge-base.md`. The local database is the configured **Database path** (default `~/.agents/obsidian-brain/knowledge.db`).
 
 ## Procedure
 

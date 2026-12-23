@@ -50,15 +50,15 @@ If the user invoked a dedicated sub-command (`/obsidian-brain:process`, etc.), t
 
 For any intent that touches the vault (everything except `status` and `rules`), read these files first:
 
-1. `${HERMES_HOME:-~/.hermes}/obsidian-brain/config.md` → vault path, folders, preferences
-2. `${HERMES_HOME:-~/.hermes}/obsidian-brain/brain-rules.md` → learned rules (cumulative — respect all)
-3. `${HERMES_HOME:-~/.hermes}/obsidian-brain/channel-policy.md` → channel access and privacy rules
-4. `${HERMES_HOME:-~/.hermes}/obsidian-brain/task-management-policy.md` → task source-of-truth and due-date rules
-5. `${HERMES_HOME:-~/.hermes}/obsidian-brain/plugin-integration.md` → installed plugin behavior when relying on plugin views or templates
+1. `~/.agents/obsidian-brain/config.md` → vault path, folders, preferences
+2. `~/.agents/obsidian-brain/brain-rules.md` → learned rules (cumulative — respect all)
+3. `~/.agents/obsidian-brain/channel-policy.md` → channel access and privacy rules
+4. `~/.agents/obsidian-brain/task-management-policy.md` → task source-of-truth and due-date rules
+5. `~/.agents/obsidian-brain/plugin-integration.md` → installed plugin behavior when relying on plugin views or templates
 
-Use platform-native security: resolve the active Hermes profile's data directory, not a hard-coded `~/.agents` path. For shared Telegram or Discord surfaces, apply `channel-policy.md` before retrieval or capture; never expose private vault content because a search result contains it.
+For shared Telegram or Discord surfaces, apply `channel-policy.md` before retrieval or capture; never expose private vault content because a search result contains it.
 
-These are user data, not skill references. On Hermes, resolve each path under the active profile's data directory. If a policy file is missing, use the restrictive rules in this skill and ask before widening access or changing task dates. Do not claim plugin behavior is verified from config alone.
+These are user data, not skill references. If a policy file is missing, use the restrictive rules in this skill and ask before widening access or changing task dates. Do not claim plugin behavior is verified from config alone.
 
 If `config.md` or `brain-rules.md` is missing, create them from defaults (see `references/defaults.md`). Never create missing channel/task/plugin policy files from generic defaults without user approval.
 
@@ -85,7 +85,7 @@ Load only what you need for the current intent.
 Same as the dedicated `obsidian-brain:quick-sync` skill — extract from conversation, append to daily note, apply learned rules, learn any new rules detected. See `references/extraction.md` and `references/daily-note.md`.
 
 ### process
-Same as the dedicated `obsidian-brain:process` skill — deeper extraction, full daily note update, then **suggest** context compression (`/compress` for Gemini, new session for others). Never run it — just show it.
+Same as the dedicated `obsidian-brain:process` skill — deeper extraction, full daily note update, then **suggest** context compression (`/compact` for Claude Code, `/compress` for Gemini, new session for others). Never run it — just show it.
 
 ### learn
 Append the user's instruction (the text after `learn:` / `remember:` / `add rule:`) to `## Learned Rules` in `brain-rules.md` with today's date. Don't process the session. Confirm to the user. See `references/learning.md`.

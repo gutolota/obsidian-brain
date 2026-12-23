@@ -27,19 +27,6 @@ def test_task_workflows_use_live_dashboard_without_static_copies():
     assert '"Resumo de tarefas.md"' not in reporter
 
 
-def test_modified_agent_and_claude_skills_are_synchronized():
-    names = [
-        "obsidian-brain-agenda",
-        "obsidian-brain-refine",
-        "obsidian-brain-triage",
-        "obsidian-brain-weekly-review",
-    ]
-    for name in names:
-        agent = (ROOT / ".agents/skills" / name / "SKILL.md").read_bytes()
-        claude = (ROOT / ".claude/skills" / name / "SKILL.md").read_bytes()
-        assert agent == claude
-
-
 def test_daily_template_and_plugin_contract_share_task_format():
     daily = (ROOT / "templates/vault/diario.md").read_text(encoding="utf-8")
     dashboard = (ROOT / "templates/vault/tarefas.md").read_text(encoding="utf-8")

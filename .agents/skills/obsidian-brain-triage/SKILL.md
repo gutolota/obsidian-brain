@@ -22,7 +22,7 @@ Turn an unstructured inbox into a reviewable queue. Preserve every source note a
 
 ## Prerequisites
 
-Read the configured vault path and folders from the active profile data directory. For Hermes this is `$HERMES_HOME/obsidian-brain/config.md`; resolve `$HERMES_HOME` before using file tools. Load `brain-rules.md`, `references/note-lifecycle.md`, and `references/safety-and-provenance.md`.
+Read the configured vault path and folders from `~/.agents/obsidian-brain/config.md`. Load `brain-rules.md`, `references/note-lifecycle.md`, and `references/safety-and-provenance.md`.
 
 ## Procedure
 

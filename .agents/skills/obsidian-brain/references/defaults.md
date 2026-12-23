@@ -4,9 +4,7 @@ Default content for `config.md` and `brain-rules.md` when bootstrapping the brai
 
 ## Default config.md
 
-Write this to `${HERMES_HOME:-~/.hermes}/obsidian-brain/config.md` if it doesn't exist:
-
-> On Hermes, resolve the active profile's data directory first. Do not assume the default profile path. Other adapters may substitute their own data directory.
+Write this to `~/.agents/obsidian-brain/config.md` if it doesn't exist:
 
 ```markdown
 # Obsidian Brain — Configuration
@@ -59,11 +57,11 @@ aliases: [{{day_of_week}}]
 - The "Vault name" field is only used by the obsidian CLI
 ```
 
-After creating, **inform the user**: _"Created default config at `${HERMES_HOME:-~/.hermes}/obsidian-brain/config.md`. Please edit it to set your real vault path before running again."_
+After creating, **inform the user**: _"Created default config at `~/.agents/obsidian-brain/config.md`. Please edit it to set your real vault path before running again."_
 
 ## Default brain-rules.md
 
-Write this to `${HERMES_HOME:-~/.hermes}/obsidian-brain/brain-rules.md` if it doesn't exist:
+Write this to `~/.agents/obsidian-brain/brain-rules.md` if it doesn't exist:
 
 ```markdown
 # Obsidian Brain — Processing Rules
