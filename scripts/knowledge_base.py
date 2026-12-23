@@ -6,10 +6,12 @@ import argparse
 import array
 import datetime as dt
 import hashlib
+import http.client
 import json
 import math
 import os
 import re
+import socket
 import sqlite3
 from pathlib import Path
 
@@ -78,7 +80,56 @@ def hash_vectorize(text: str) -> array.array:
     return vec
 
 
+REMOTE_BATCH = 64
+
+
+def embed_socket() -> str:
+    """Path of an optional local embedding service; empty when not configured."""
+    return os.environ.get("OBSIDIAN_BRAIN_EMBED_SOCKET", "")
+
+
+def resolve_backend(backend: str) -> str:
+    if backend == "auto":
+        return "remote" if embed_socket() and os.path.exists(embed_socket()) else "fastembed"
+    return backend
+
+
+class _UnixHTTP(http.client.HTTPConnection):
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.settimeout(self.timeout)
+        self.sock.connect(embed_socket())
+
+
+def remote_request(method: str, route: str, body: dict | None = None) -> dict:
+    conn = _UnixHTTP("localhost", timeout=120)
+    try:
+        conn.request(method, route, json.dumps(body) if body is not None else None, {"Content-Type": "application/json"})
+        resp = conn.getresponse()
+        raw = resp.read()
+        if resp.status != 200:
+            raise SystemExit(f"embedding service error {resp.status}; use --backend hash")
+        return json.loads(raw)
+    except (OSError, http.client.HTTPException, ValueError) as exc:
+        raise SystemExit(f"embedding service unavailable at {embed_socket()!r}: {exc}; use --backend hash") from exc
+    finally:
+        conn.close()
+
+
+def remote_embed(texts: list[str]) -> list[array.array]:
+    vectors = []
+    for start in range(0, len(texts), REMOTE_BATCH):
+        data = remote_request("POST", "/v1/embeddings", {"input": texts[start : start + REMOTE_BATCH]})
+        for row in sorted(data["data"], key=lambda item: item["index"]):
+            norm = math.sqrt(sum(x * x for x in row["embedding"])) or 1.0
+            vectors.append(array.array("f", (x / norm for x in row["embedding"])))
+    return vectors
+
+
 def embed_texts(texts: list[str], backend: str, model_name: str) -> tuple[list[array.array], int]:
+    if backend == "remote":
+        vectors = remote_embed(texts)
+        return vectors, len(vectors[0]) if vectors else 0
     if backend == "fastembed":
         try:
             from fastembed import TextEmbedding
@@ -155,6 +206,9 @@ def markdown_files(vault: Path):
 
 
 def rebuild(vault: Path, db: Path, backend: str, model_name: str) -> dict:
+    backend = resolve_backend(backend)
+    if backend == "remote":
+        model_name = remote_request("GET", "/health").get("model", "remote")
     con = connect(db)
     con.execute("DELETE FROM edges")
     con.execute("DELETE FROM notes_fts")
@@ -195,7 +249,7 @@ def rebuild(vault: Path, db: Path, backend: str, model_name: str) -> dict:
         "generated": generated,
         "vault": str(vault),
         "embedding_backend": backend,
-        "embedding_model": model_name if backend == "fastembed" else "deterministic-hash",
+        "embedding_model": model_name if backend != "hash" else "deterministic-hash",
         "embedding_dimensions": str(dimensions),
     }
     for key, value in metadata.items():
@@ -322,7 +376,7 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     p_build = sub.add_parser("build")
     p_build.add_argument("vault", type=Path)
-    p_build.add_argument("--backend", choices=["fastembed", "hash"], default="fastembed")
+    p_build.add_argument("--backend", choices=["auto", "remote", "fastembed", "hash"], default="auto")
     p_build.add_argument("--model", default=DEFAULT_EMBED_MODEL)
     p_search = sub.add_parser("search")
     p_search.add_argument("query")
