@@ -48,7 +48,7 @@ Rules should be:
 Before adding a rule, scan existing `## Learned Rules` for similar entries. Use semantic similarity, not string matching.
 
 Examples:
-- New: "log all installed libraries" 
+- New: "log all installed libraries"
 - Existing: "Log every npm install, pip install, etc."
 - → DUPLICATE — don't add. Optionally refine the existing one.
 
@@ -82,7 +82,7 @@ After adding/refining a rule, always confirm:
 ```
 🧠 New rule learned:
    "<rule text>"
-   
+
    Saved to ~/.agents/obsidian-brain/brain-rules.md
    Will apply to all future syncs.
 ```
@@ -101,7 +101,7 @@ Brief, clear, no fluff.
 If a meta-instruction is ambiguous, ask before saving:
 
 > "I noticed you said '<X>'. Should I add this as a permanent rule?
-> Suggested phrasing: '<Y>'  
+> Suggested phrasing: '<Y>'
 > (yes / no / different phrasing)"
 
 Better to ask than to clutter `brain-rules.md` with rules the user didn't actually want.

@@ -83,11 +83,11 @@ These rules always apply when processing a session:
 
 ## Learned Rules
 
-<!--
+<!-- 
   This section grows automatically. Each rule has:
   - Date when it was learned
   - The rule text
-
+  
   obsidian-brain skills never remove rules — they only refine or mark as inactive.
   To deactivate a rule, edit manually and append (INACTIVE) to the end.
 -->
@@ -116,6 +116,7 @@ _No projects registered yet._
 
 - Bootstrap **config.md** only when missing — never overwrite
 - Bootstrap **brain-rules.md** only when missing — never overwrite
+- Do not silently bootstrap channel, task, or plugin policy files from generic defaults; treat missing policy as restrictive and ask before changing behavior
 - Bootstrapping happens transparently when any obsidian-brain skill needs the file
 
 ## After bootstrap
