@@ -1,341 +1,156 @@
-# 🧠 Obsidian Brain — Claude Code Skill Family
+# Obsidian Brain
 
-A family of agent skills for Claude Code that processes your sessions and syncs them to your Obsidian vault — with dynamic dispatch, namespaced commands, and a learning system that grows over time.
+[![Tests](https://github.com/gutolota/obsidian-brain/actions/workflows/tests.yml/badge.svg)](https://github.com/gutolota/obsidian-brain/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
----
+Agent skills that turn your coding sessions and loose notes into an organized Obsidian vault. They log what you did, collect tasks, refine raw notes, and answer questions with links to the source notes.
 
-## What you get
+Works with Hermes Agent, Claude Code, and agents that read `~/.agents/skills`. Everything is stored as plain Markdown in your vault.
 
-Five slash commands, all available globally in any Claude Code session:
+## What it does
 
-| Command | What it does |
-|---------|--------------|
-| `/obsidian-brain` | **Dynamic dispatcher** — reads your intent from arguments and delegates |
-| `/obsidian-brain:process` | **End-of-session** — deep extraction + offer `/compact` |
-| `/obsidian-brain:quick-sync` | **Mid-session** — lightweight checkpoint, no compact |
-| `/obsidian-brain:learn` | **Teach a rule** — adds to `brain-rules.md` permanently |
-| `/obsidian-brain:status` | **Inspect** — show config, learned rules, monitored projects |
+- **Logs sessions.** Summaries, decisions, files, and next steps go to today's daily note.
+- **Learns your rules.** Tell it once ("always log the papers I cite") and later syncs follow the rule.
+- **Refines notes without losing them.** Drafts link back to the raw note, which is never overwritten.
+- **Answers from your vault.** Local search combines full text, embeddings, and wikilinks, and answers cite the notes used.
+- **Asks before it reorganizes.** Moving, renaming, merging, or archiving a note needs your approval.
 
-All implemented as **agent skills** (Claude Code v2.1.101+). They live in `~/.claude/skills/` and are invoked either directly or auto-discovered by Claude based on your phrasing.
+## Install
 
----
-
-## Why a skill family (not one skill)
-
-Claude Code's skill system uses descriptions to decide which skill to load. Splitting into specialized skills means:
-
-1. **Direct invocation** — `/obsidian-brain:process` skips dispatcher overhead and goes straight to the right behavior
-2. **Better auto-discovery** — when you say "save this and compact", Claude matches `obsidian-brain:process` directly without ambiguity
-3. **Cleaner separation** — each skill has a tight focus and only loads the references it needs
-
-The main `/obsidian-brain` skill remains as a smart dispatcher for when you want flexibility (e.g., free-text input, ambiguous intent).
-
----
-
-## Architecture
-
-```
-~/.claude/
-├── skills/
-│   ├── obsidian-brain/                 ← dispatcher + shared references
-│   │   ├── SKILL.md                    name: obsidian-brain
-│   │   └── references/
-│   │       ├── extraction.md           ← what to pull from a conversation
-│   │       ├── daily-note.md           ← format + smart-append logic
-│   │       ├── learning.md             ← detecting meta-instructions
-│   │       ├── obsidian-formatting.md  ← wikilinks, callouts, properties
-│   │       └── defaults.md             ← bootstrap content
-│   ├── obsidian-brain-process/
-│   │   └── SKILL.md                    name: obsidian-brain:process
-│   ├── obsidian-brain-quick-sync/
-│   │   └── SKILL.md                    name: obsidian-brain:quick-sync
-│   ├── obsidian-brain-learn/
-│   │   └── SKILL.md                    name: obsidian-brain:learn
-│   ├── obsidian-brain-status/
-│   │   └── SKILL.md                    name: obsidian-brain:status
-│   └── obsidian-*/                     ← kepano's obsidian-skills
-│
-└── obsidian-brain/                     ← USER DATA for Claude Code
-    ├── config.md                       ← vault path, folders, behavior
-    └── brain-rules.md                  ← LIVING document — grows over time
-
-~/.gemini/obsidian-brain/               ← USER DATA for Gemini CLI / Antigravity
-~/.codex/obsidian-brain/                ← USER DATA for Codex CLI
-```
-
-Skill source files use `{BRAIN_DATA_DIR}` as a path token. Each setup/install script substitutes it with the agent-specific path at install time — so installed skills always reference the correct directory for that agent.
-
-The folder name on disk is just a folder name. The `name:` field in each `SKILL.md` frontmatter is what becomes the slash command — that's where the `:` namespacing lives.
-
-User data sits **outside** the skills directory so reinstalls never wipe your learned rules.
-
-## Progressive disclosure
-
-The dispatcher skill (`obsidian-brain/SKILL.md`) is concise — it routes intent and points to references for details. The references load only when needed:
-
-- Doing extraction? → load `references/extraction.md`
-- Updating a daily note? → load `references/daily-note.md`
-- Detecting a new rule? → load `references/learning.md`
-
-This keeps the prompt context small for trivial calls (like `status`) while still providing depth for complex ones (like `process`).
-
----
-
-## Installation
-
-### By agent
-
-| Agent | Platform | Install |
-|-------|----------|---------|
-| **Hermes Agent** | Linux / macOS / Windows | `./setup.sh` → select Hermes Agent |
-| **Claude Code** | Linux / macOS | `./setup.sh` or `npx skills add` (see below) |
-| **Claude Code** | Windows | `.\setup.ps1` in PowerShell |
-| **Gemini CLI / Antigravity** | Linux / macOS | `./adapters/gemini/install.sh` |
-| **OpenAI Codex CLI** | Linux / macOS | `./adapters/codex/install.sh` |
-
-Each agent gets its own data directory — brain rules are agent-specific by default.
-
-### Data directory by agent and OS
-
-| Agent | Linux / macOS | Windows |
-|-------|--------------|---------|
-| Claude Code | `~/.claude/obsidian-brain/` | `%APPDATA%\Claude\obsidian-brain\` |
-| Gemini CLI | `~/.gemini/obsidian-brain/` | _(use WSL)_ |
-| Codex CLI | `~/.codex/obsidian-brain/` | _(use WSL)_ |
-
----
-
-### Claude Code — Option 1: npx (no clone needed)
-
-```bash
-npx skills add https://github.com/gutolota/obsidian-brain
-```
-
-Installs all skills directly to `~/.claude/skills/`. Then run `/obsidian-brain:status` once in any Claude Code session — this bootstraps your config and rules files on first use.
-
-Finally, point the brain at your vault:
-
-```bash
-nano ~/.claude/obsidian-brain/config.md   # set Vault path and Daily Notes folder
-```
-
-> **Want the short form?** Once the repo is listed on [skills.sh](https://skills.sh), you'll be able to use `npx skills add gutolota/obsidian-brain`.
-
----
-
-### Claude Code — Option 2: setup script (includes kepano's obsidian-skills)
+You need Git, Bash, and an Obsidian vault. Python 3.10 or later is needed only for the search index and reports.
 
 ```bash
 git clone https://github.com/gutolota/obsidian-brain
 cd obsidian-brain
-chmod +x setup.sh
-./setup.sh              # Linux / macOS
-# .\setup.ps1           # Windows (PowerShell)
+./setup.sh
 ```
 
-The setup script does everything npx does, plus:
-- Substitutes the correct data directory path into installed skill files
-- Installs [kepano's obsidian-skills](https://github.com/kepano/obsidian-skills) as companion formatting helpers (Obsidian Markdown, CLI, Bases, Canvas)
-- Pre-creates `config.md` and `brain-rules.md` with sane defaults — no need to trigger bootstrap manually
+Choose your agent in the menu, then set **Vault path** and the folder names in its `config.md`:
 
-Re-running is safe — your config and learned rules are never overwritten.
+| Agent | Skills | Your configuration |
+|---|---|---|
+| Hermes Agent | `~/.hermes/skills/` | `~/.hermes/obsidian-brain/` |
+| Claude Code | `~/.claude/skills/` | `~/.claude/obsidian-brain/` |
+| Codex, Cursor, Gemini CLI, and others | `~/.agents/skills/` | `~/.agents/obsidian-brain/` |
 
-After install, edit `~/.claude/obsidian-brain/config.md` with your real vault path.
+For a Hermes profile, set `HERMES_HOME` to the profile directory before running `setup.sh`. On Windows, run it in WSL.
 
----
+Run `/obsidian-brain:status` in your agent to check the setup.
 
-### Gemini CLI / Antigravity
+**Updating:** run `git pull` and `./setup.sh` again. Your configuration and rules are kept. If you edited an installed skill, the old version is saved in `skill-backups/` inside your configuration folder.
+
+<details>
+<summary>Install with the skills CLI instead</summary>
 
 ```bash
-git clone https://github.com/gutolota/obsidian-brain
-cd obsidian-brain
-./adapters/gemini/install.sh
+npx skills add gutolota/obsidian-brain
 ```
 
-Then edit `~/.gemini/obsidian-brain/config.md` with your vault path.
+This copies the skills only. They read their configuration from `~/.agents/obsidian-brain/`, whichever agent you choose, and create `config.md` and `brain-rules.md` on first use. Use `setup.sh` if you also want the channel, task, and plugin policies.
 
-In any Gemini session, use natural language: `"sync to obsidian"`, `"save session"`, `"wrap up"`.
+</details>
 
-See [`adapters/gemini/README.md`](adapters/gemini/README.md) for details.
+## Commands
 
----
+You can also ask in plain language, such as "save this session" or "what do my notes say about X?".
 
-### OpenAI Codex CLI
-
-```bash
-git clone https://github.com/gutolota/obsidian-brain
-cd obsidian-brain
-./adapters/codex/install.sh
-```
-
-Then edit `~/.codex/obsidian-brain/config.md` with your vault path.
-
-See [`adapters/codex/README.md`](adapters/codex/README.md) for details.
-
----
-
-### After install (Claude Code)
-
-| File | Purpose | Edit? |
-|------|---------|-------|
-| `~/.claude/obsidian-brain/config.md` | Vault path, folders, write mode | ✅ Yes — set your vault path |
-| `~/.claude/obsidian-brain/brain-rules.md` | Learned rules (grows over time) | Optional — or let the brain manage it |
-| `~/.claude/skills/obsidian-brain*/` | Skill logic | ❌ No — updated by reinstalling |
-
----
-
-## Usage examples
-
-### End-of-session wrap-up
-
-```
-/obsidian-brain:process
-```
-
-Deep extraction → daily note updated → all learned rules executed → asks: _"Run /compact?"_
-
-### Mid-session checkpoint
-
-```
-/obsidian-brain:quick-sync
-```
-
-Quick append to today's daily note, no interruption to flow.
-
-### Teach a permanent rule
-
-```
-/obsidian-brain:learn always log every npm package I install in Tooling/installs.md
-```
-
-Saved to `brain-rules.md`. Applied to every future sync across all projects.
-
-### Dynamic dispatch (free text)
-
-```
-/obsidian-brain focus on the database migration decisions and save it
-```
-
-The dispatcher reads "save it" → routes to quick-sync, with the focus area applied.
-
-### Inspect state
-
-```
-/obsidian-brain:status
-```
-
-Shows vault path, learned rule count, monitored projects.
-
----
-
-## Learning over time
-
-The brain detects **meta-instructions** in your conversations. If you say:
-
-> "I want you to keep a separate file with tech debt items"
-
-…the next time `process` or `quick-sync` runs, it adds this rule to `brain-rules.md` under `## Learned Rules` with the date. From then on, every sync will check for tech debt items and maintain that file.
-
-You can also teach explicitly:
-```
-/obsidian-brain:learn maintain Projects/<project>/tech-debt.md with items tagged #tech-debt
-```
-
-Either way, rules accumulate. The brain never forgets unless you edit `brain-rules.md` manually.
-
----
-
-## Daily note example
-
-After a few `process` runs throughout the day:
-
-```markdown
----
-date: YYYY-MM-DD
-tags: [daily-note]
-aliases: [Weekday]
----
-
-# YYYY-MM-DD — Weekday
-
-## Sessions
-
-### 10:30 — my-api · JWT auth middleware
-Implemented token validation middleware for v2 routes. Decided on
-RS256 over HS256 for asymmetric verification.
-
-> [!summary] Decisions
-> - RS256 over HS256 — keys can be rotated independently
-> - Middleware before rate limiting, not after
-
-**Files:** `src/middleware/auth.ts`, `src/types/jwt.ts`
-
-### 14:15 — my-api · Database migration for roles
-Added roles table and user-role junction. Seeded admin and viewer.
-
-> [!summary] Decisions
-> - Separate roles table over enum — extensible without migrations
-> - Soft delete on assignments, hard delete on roles
-
-**Files:** `migrations/003_roles.sql`, `src/models/role.ts`
-
-## Tasks
-
-- [ ] Write integration tests for auth middleware
-- [ ] Add rate limiting per role tier
-- [ ] Document permission model in README
-
-## Notes
-
-- pg_trgm extension needed for fuzzy role name search
-```
-
----
-
-## Vault refinement workflows
-
-The skill family also supports a safe raw-to-evergreen workflow:
+### Sessions
 
 | Command | Purpose |
 |---|---|
+| `/obsidian-brain` | Read your request and pick the right skill |
+| `/obsidian-brain:quick-sync` | Save a short checkpoint |
+| `/obsidian-brain:process` | Save the full session at the end of your work |
+| `/obsidian-brain:learn` | Add a permanent rule |
+| `/obsidian-brain:status` | Show configuration and learned rules |
+| `/obsidian-brain:link` | Connect the current folder to a project in the vault |
+| `/obsidian-brain:context` | Load that project's notes |
+
+### Notes and ideas
+
+| Command | Purpose |
+|---|---|
+| `/obsidian-brain:capture` | Save a message or link as a raw note |
 | `/obsidian-brain:triage` | Build a review queue from raw notes |
-| `/obsidian-brain:refine <note>` | Create a sourced draft inside the complete-notes hierarchy |
-| `/obsidian-brain:connect <note>` | Suggest justified semantic links |
-| `/obsidian-brain:reflect` | Track recurring themes with evidence |
-| `/obsidian-brain:weekly-review` | Review live tasks and create a small batch of complete-note drafts |
-| `/obsidian-brain:agenda` | Interpret deadlines and suggestions without duplicating tasks |
-| `/obsidian-brain:query <question>` | Query the vault with cited sources |
-| `/obsidian-brain:capture <content>` | Explicitly capture a Telegram/Discord message |
-| `/obsidian-brain:graph <note>` | Explore wikilinks and neural neighbors |
+| `/obsidian-brain:refine` | Draft a complete note that cites its sources |
+| `/obsidian-brain:connect` | Suggest links and explain each one |
+| `/obsidian-brain:mvp` | Turn an idea into a testable plan |
 
-### Live task dashboard
+### Search and review
 
-Tasks remain in their source notes. Copy `templates/vault/tarefas.md` to the configured task-dashboard path (default `Indexes/Tarefas.md`). Its Dataview queries render overdue, current, upcoming, undated, open, and recently completed tasks directly from the vault, so no generated task index needs to be refreshed.
+| Command | Purpose |
+|---|---|
+| `/obsidian-brain:query` | Answer a question with cited notes |
+| `/obsidian-brain:graph` | Show a note's links and similar notes |
+| `/obsidian-brain:agenda` | Review tasks and deadlines |
+| `/obsidian-brain:reflect` | Track recurring themes |
+| `/obsidian-brain:weekly-review` | Prepare the weekly review |
 
-`vault_report.py` still computes task counts for deterministic audits, but it no longer writes `Sistema/Resumo de tarefas.md` or duplicates task checkboxes.
+## Example
 
-### Automatic complete-note drafts
+After `/obsidian-brain:process`, the daily note gets an entry like this:
 
-Triage and weekly review may create up to the configured batch size of additive drafts under `3 - Notas completas/_Rascunhos/`. Each draft is `status: draft`, cites `source_notes`, and leaves the raw source unchanged. Promotion to `status: active`, merging, moving, or marking the source as processed still requires approval.
+```markdown
+### 10:30 — my-api · JWT auth middleware
+Added token validation to the v2 routes, before rate limiting.
 
-Raw note bodies are never overwritten. Renames, moves, merges, lifecycle changes, and body links require approval. Telegram and Discord use the same installed Hermes skills; capture is explicit rather than passive, and shared-channel queries follow `channel-policy.md`.
+> [!summary] Decisions
+> - RS256 over HS256, so keys can be rotated independently
 
-The local knowledge index combines SQLite FTS5, a wikilink edge table, and 384-dimensional multilingual neural embeddings through FastEmbed/ONNX. The default model is `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`; it runs locally after a one-time download and incurs no API or embedding charge. Codex/ChatGPT and Claude subscription OAuth are used for agent reasoning, not assumed to provide embedding endpoints.
+**Files:** `src/middleware/auth.ts`, `src/types/jwt.ts`
 
-The deterministic helper `scripts/vault_report.py` generates managed summaries without editing source notes:
+## Tasks
 
-```bash
-python scripts/vault_report.py /path/to/vault --write --json /tmp/vault-inventory.json
+- [ ] Write integration tests for the auth middleware
 ```
 
-See [`DESIGN-PTBR.md`](DESIGN-PTBR.md) for the complete design and safety model.
+## Vault layout
 
----
+The default folder names are in Portuguese. Change them in `config.md` to match your vault.
 
-## Tips
+| Folder | Content |
+|---|---|
+| `1 - Notas brutas` | Raw notes |
+| `2 - Material fonte` | Source material |
+| `3 - Notas completas` | Complete notes, with drafts in `_Rascunhos` |
+| `Diário` | Daily notes |
+| `Projects` | Project notes |
+| `Indexes` | Dashboards |
+| `Sistema` | Generated reports |
 
-- **Use `:process` at end of day or before switching tasks** — the compact offer keeps your context fresh
-- **Use `:quick-sync` mid-flow** — it's brief and doesn't break concentration
-- **Teach rules early** — the more you teach, the more useful the brain becomes
-- **Edit `brain-rules.md` manually anytime** — it's just markdown
-- **Skills auto-discover** — even without typing the exact command, Claude can find the right skill if you describe the intent
+[`templates/vault/`](templates/vault) has optional templates and dashboards. The dashboards need the Dataview plugin. If you rename folders, update the queries in those files and the folder constants in the scripts too.
+
+## Search index
+
+The index is a local SQLite file. Install FastEmbed for multilingual semantic search; the model is downloaded once and then runs on your machine:
+
+```bash
+python3 -m pip install fastembed
+python3 scripts/knowledge_base.py --db ~/.agents/obsidian-brain/knowledge.db build /path/to/vault
+python3 scripts/knowledge_base.py --db ~/.agents/obsidian-brain/knowledge.db search "your question"
+```
+
+Replace `~/.agents` with your agent's folder. To skip the model download, add `--backend hash` to `build`; results are less precise. If you already run a local embedding service, set `OBSIDIAN_BRAIN_EMBED_SOCKET` to its Unix socket. It must offer `GET /health` and an OpenAI-style `POST /v1/embeddings`.
+
+Two more scripts are optional:
+
+- [`scripts/vault_report.py`](scripts/vault_report.py) counts notes and tasks. It writes to the vault only with `--write`.
+- [`scripts/obsidian_kanban_sync.py`](scripts/obsidian_kanban_sync.py) mirrors a Hermes Kanban board as a read-only note.
+
+## Privacy
+
+Indexing runs locally, but your model provider receives the notes your agent reads. Credential filters are best effort, so keep secrets out of the vault. Read [`SECURITY.md`](SECURITY.md) before you use the skills in shared Telegram or Discord channels. It also explains how to report a vulnerability.
+
+## Development
+
+```bash
+uv run --no-project --with pytest python -m pytest -q
+```
+
+Edit skills only in [`.agents/skills/`](.agents/skills); `setup.sh` adapts the paths for each agent. After changing a script that is also bundled with the skills, copy it to `.agents/skills/obsidian-brain/scripts/`. The tests fail if the copies differ or if a tracked file contains a personal path, an email address, or a token.
+
+The design notes are in Portuguese: [`DESIGN-PTBR.md`](DESIGN-PTBR.md).
+
+## License
+
+[MIT](LICENSE) © Gustavo Lopes Tamiosso
