@@ -69,6 +69,16 @@ Use judgment: if a rule says "always log papers I cite" and a paper was cited, d
 
 Same as `process` — scan for meta-instructions and append to `~/.agents/obsidian-brain/brain-rules.md` if found. See the skill's `references/learning.md`.
 
+## Several agent profiles, one vault
+
+Applies only when several profiles (for example, Hermes profiles) write to the same vault:
+
+- Run one quick-sync per profile. A profile sees only its own sessions.
+- Share `config.md`, `brain-rules.md`, and `channel-policy.md`. Keep sync state local to each profile.
+- Stagger scheduled runs so two profiles never edit the daily note at the same time.
+- Skip scheduled jobs, monitors, and generated reports. Log only real work and conversations.
+- Let one profile own vault-wide writers: agenda, indexes, Kanban mirror, weekly review, and refinement.
+
 ## Step 7 — Brief confirmation
 
 ```

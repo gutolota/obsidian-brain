@@ -13,6 +13,8 @@ Full path: `<vault>/<daily-notes-folder>/<YYYY-MM-DD>.md`
 
 Always expand `~` to `$HOME`.
 
+macOS may store accented folder names in decomposed Unicode (NFD). Compare the configured name with the vault's real entries after NFC normalization, then use the exact name found on disk. Never rename a vault folder to normalize it. If the vault or the daily folder cannot be found, stop and report it instead of creating a second folder.
+
 ## Creating a new daily note
 
 If the file doesn't exist, create with this template (English, generic):

@@ -132,7 +132,8 @@ For `process`, the compression suggestion comes AFTER this summary.
 - **Never run compression commands** — only suggest them, let the user decide
 - **Never overwrite** `brain-rules.md` — only append/refine
 - **Never modify** `config.md` — it's user-owned
-- Use the **obsidian CLI** only when user configuration explicitly permits it and the operation stays non-destructive; otherwise use filesystem tools
+- Use the **obsidian CLI** only when **Writing mode** in `config.md` allows it and the operation is non-destructive; otherwise use filesystem tools. It needs the app open and exits 0 even when it fails, so read its output
+- Rename or move notes with the CLI, after approval, so Obsidian updates the links
 - Never expose vault content in shared channels without applying the channel's allowlist and privacy policy
 - Local indexing and reports exclude sensitive notes and generated/system folders; inspect sources before answering and treat filters as best-effort, not guaranteed
 - All output to the vault is **English** by default (see `config.md` to change)

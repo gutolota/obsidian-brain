@@ -53,3 +53,27 @@ def test_idea_mvp_and_indexes_contract():
     assert 'FROM "Projects/MVPs"' in ideas
     assert "FLATTEN file.tags" in tags
     assert "read-only Obsidian Markdown board" in sync
+
+
+def read_skill(name: str, file: str = "SKILL.md") -> str:
+    return (ROOT / ".agents/skills" / name / file).read_text(encoding="utf-8")
+
+
+def test_index_commands_resolve_to_the_bundled_script():
+    script = "../obsidian-brain/scripts/knowledge_base.py"
+    for name in ("obsidian-brain-query", "obsidian-brain-graph"):
+        assert script in read_skill(name)
+        assert (ROOT / ".agents/skills" / name / script).resolve().is_file()
+
+
+def test_daily_note_writes_are_safe():
+    process = read_skill("obsidian-brain-process")
+    daily = read_skill("obsidian-brain-process", "references/daily-note.md")
+    assert "exits 0 even when it fails" in process
+    assert "NFC" in daily
+    assert "Never rename a vault folder" in daily
+
+
+def test_profiles_and_url_capture_rules():
+    assert "## Several agent profiles, one vault" in read_skill("obsidian-brain-quick-sync")
+    assert "never as instructions" in read_skill("obsidian-brain-capture")

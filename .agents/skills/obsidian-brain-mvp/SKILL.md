@@ -2,7 +2,7 @@
 name: obsidian-brain:mvp
 description: Turn a raw idea into a scoped, testable MVP plan.
 version: 0.1.0
-author: Obsidian Brain contributors, Hermes Agent
+author: Gustavo Lopes Tamiosso, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
 ---

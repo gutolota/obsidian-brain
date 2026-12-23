@@ -161,3 +161,4 @@ For complex layouts, use Bases (separate `.base` files) — see kepano's obsidia
 5. **Standard checkboxes only** — `[ ]` and `[x]`, no fancy states
 6. **Code blocks for paths** — single backticks for inline paths: `` `src/file.ts` ``
 7. **External links** for URLs — `[label](url)`, not bare URLs
+8. **Bases are views** — the Dataview task dashboard stays canonical; never make a `.base` file the source of truth

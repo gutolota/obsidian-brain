@@ -2,7 +2,7 @@
 name: obsidian-brain:reflect
 description: Track recurring ideas and changes across the vault.
 version: 0.2.0
-author: Obsidian Brain contributors, Hermes Agent
+author: Gustavo Lopes Tamiosso, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
 metadata:

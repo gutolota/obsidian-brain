@@ -44,7 +44,7 @@ Follow the daily note format in the skill's `references/daily-note.md`:
 - Merge TODOs into `## Tasks`
 - Add observations under `## Notes`
 
-Use **obsidian CLI** if Obsidian is open (`obsidian daily:append`), otherwise write directly to the filesystem at the path in `config.md`.
+Follow **Writing mode** in `config.md`. When the CLI applies, use `obsidian daily:append content="..."` with Obsidian open, and read the output: the CLI exits 0 even when it fails. Write directly to the file when the CLI is unavailable or fails, or when the content has backslashes or exceeds about 4 KB. Re-read the note after writing.
 
 ## Step 4 — Update project files (if workspace is linked)
 

@@ -2,7 +2,7 @@
 name: obsidian-brain:query
 description: Query an Obsidian knowledge base with cited sources.
 version: 0.2.0
-author: Obsidian Brain contributors, Hermes Agent
+author: Gustavo Lopes Tamiosso, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
@@ -26,7 +26,7 @@ Read `~/.agents/obsidian-brain/config.md` and `references/messaging-knowledge-ba
 
 ## Procedure
 
-1. Run `scripts/knowledge_base.py --db <db> search "<question>" --limit 8` through `terminal`. Completion: retrieval returns paths, scores, and snippets.
+1. Run `../obsidian-brain/scripts/knowledge_base.py --db <db> search "<question>" --limit 8` through `terminal`; the path is relative to this skill's directory. Completion: retrieval returns paths, scores, and snippets.
 2. If the index is absent or stale relative to a named source note, rebuild it from the configured vault, then repeat search. Completion: index generation time is disclosed.
 3. Read the strongest relevant source notes with `read_file`; retrieval snippets alone are not sufficient evidence. Completion: every answer claim is supported by inspected notes.
 4. If relationships matter, run the `related` command for the strongest source and inspect linked notes. Completion: graph evidence is distinguished from vector similarity.

@@ -2,7 +2,7 @@
 name: obsidian-brain:refine
 description: Refine raw notes into sourced evergreen notes.
 version: 0.3.0
-author: Obsidian Brain contributors, Hermes Agent
+author: Gustavo Lopes Tamiosso, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
 metadata:

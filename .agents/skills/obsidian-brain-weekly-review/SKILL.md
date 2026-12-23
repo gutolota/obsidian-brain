@@ -2,7 +2,7 @@
 name: obsidian-brain:weekly-review
 description: Prepare an evidence-backed Obsidian weekly review.
 version: 0.3.0
-author: Obsidian Brain contributors, Hermes Agent
+author: Gustavo Lopes Tamiosso, Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
 metadata:
