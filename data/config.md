@@ -38,7 +38,7 @@
 ## Local Knowledge Base
 
 - **Database path**: `~/.agents/obsidian-brain/knowledge.db`
-- **Embedding backend**: `auto` (a local service when `OBSIDIAN_BRAIN_EMBED_SOCKET` is set, otherwise `fastembed`; `hash` needs no model)
+- **Embedding backend**: `auto` (a local service when `OBSIDIAN_BRAIN_EMBED_SOCKET` points to an existing socket, otherwise `fastembed`; `hash` needs no model)
 - **Embedding model**: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
 - **Embedding dimensions**: `384`
 - **Hybrid retrieval**: `SQLite FTS5 + cosine similarity + wikilink graph`

@@ -123,5 +123,5 @@ _No projects registered yet._
 
 After creating defaults for the first time, the skill should:
 1. Continue with the user's original request (don't make them re-run)
-2. Use sensible defaults that work even if `config.md` still has the placeholder vault path (e.g., warn but don't fail)
+2. If `config.md` still has the placeholder vault path or the vault does not exist, ask for the real path before writing any note
 3. Mention briefly that defaults were created so the user knows to customize them

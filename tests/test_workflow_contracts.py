@@ -62,7 +62,7 @@ def read_skill(name: str, file: str = "SKILL.md") -> str:
 def test_index_commands_resolve_to_the_bundled_script():
     script = "../obsidian-brain/scripts/knowledge_base.py"
     for name in ("obsidian-brain-query", "obsidian-brain-graph"):
-        assert script in read_skill(name)
+        assert f"python3 {script}" in read_skill(name)
         assert (ROOT / ".agents/skills" / name / script).resolve().is_file()
 
 

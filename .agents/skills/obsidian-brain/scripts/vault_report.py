@@ -23,7 +23,7 @@ SENSITIVE_NAME_RE = re.compile(
 SENSITIVE_CONTENT_RE = re.compile(
     r"(?:"
     r"BEGIN (?:OPENSSH|RSA|EC|DSA) PRIVATE KEY|"
-    r"visibility:\s*(?:private|secret)|type:\s*credential|"
+    r"visibility:[\s\[\"'-]*(?:private|secret)|type:[\s\[\"'-]*credential|"
     r"^\s*(?:senha|password|passwd|psswd|username|login|user|token|access[_ -]?token|"
     r"refresh[_ -]?token|client[_ -]?secret|api[ _-]?key|private[ _-]?key|x-api-key)\b"
     r".{0,80}[:=]\s*\S+|"

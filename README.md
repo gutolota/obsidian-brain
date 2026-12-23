@@ -35,6 +35,8 @@ Choose your agent in the menu, then set **Vault path** and the folder names in i
 
 For a Hermes profile, set `HERMES_HOME` to the profile directory before running `setup.sh`. On Windows, run it in WSL.
 
+The Claude Code option also downloads the latest third-party [kepano/obsidian-skills](https://github.com/kepano/obsidian-skills) and installs any of its skills you do not have yet.
+
 Run `/obsidian-brain:status` in your agent to check the setup.
 
 **Updating:** run `git pull` and `./setup.sh` again. Your configuration and rules are kept. If you edited an installed skill, the old version is saved in `skill-backups/` inside your configuration folder.

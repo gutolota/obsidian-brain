@@ -1,5 +1,6 @@
 import json
 import os
+import sqlite3
 import stat
 import subprocess
 import sys
@@ -78,3 +79,24 @@ def test_index_skips_sync_history_and_is_owner_only(tmp_path):
     assert built["notes"] == 1
     if os.name == "posix":
         assert stat.S_IMODE(db.stat().st_mode) == 0o600
+
+
+def test_existing_sidecar_files_become_owner_only(tmp_path):
+    if os.name != "posix":
+        return
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    (vault / "Nota.md").write_text("# Nota\n", encoding="utf-8")
+    db = tmp_path / "knowledge.db"
+    run_kb(db, "build", str(vault), "--backend", "hash")
+    holder = sqlite3.connect(db)  # keeps -wal and -shm on disk
+    holder.execute("SELECT count(*) FROM notes").fetchone()
+    files = [db, Path(f"{db}-wal"), Path(f"{db}-shm")]
+    for path in files:
+        path.chmod(0o644)
+
+    run_kb(db, "stats")
+
+    modes = [stat.S_IMODE(path.stat().st_mode) for path in files]
+    holder.close()
+    assert modes == [0o600] * 3

@@ -58,7 +58,7 @@ For any intent that touches the vault (everything except `status` and `rules`), 
 
 For shared Telegram or Discord surfaces, apply `channel-policy.md` before retrieval or capture; never expose private vault content because a search result contains it.
 
-These are user data, not skill references. If a policy file is missing, use the restrictive rules in this skill and ask before widening access or changing task dates. Do not claim plugin behavior is verified from config alone.
+These are user data, not skill references. Expand `~` and environment variables before passing any path to a file tool. If a policy file is missing, use the restrictive rules in this skill and ask before widening access or changing task dates. Do not claim plugin behavior is verified from config alone.
 
 If `config.md` or `brain-rules.md` is missing, create them from defaults (see `references/defaults.md`). Never create missing channel/task/plugin policy files from generic defaults without user approval.
 

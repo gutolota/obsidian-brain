@@ -28,7 +28,7 @@ SENSITIVE_NAME_RE = re.compile(r"(?:senha|password|passwd|credential|secret|toke
 SENSITIVE_CONTENT_RE = re.compile(
     r"(?:"
     r"BEGIN (?:OPENSSH|RSA|EC|DSA) PRIVATE KEY|"
-    r"visibility:\s*(?:private|secret)|type:\s*credential|"
+    r"visibility:[\s\[\"'-]*(?:private|secret)|type:[\s\[\"'-]*credential|"
     r"^\s*(?:senha|password|passwd|psswd|username|login|user|token|access[_ -]?token|"
     r"refresh[_ -]?token|client[_ -]?secret|api[ _-]?key|private[ _-]?key|x-api-key)\b"
     r".{0,80}[:=]\s*\S+|"
@@ -108,10 +108,15 @@ def remote_request(method: str, route: str, body: dict | None = None) -> dict:
         resp = conn.getresponse()
         raw = resp.read()
         if resp.status != 200:
-            raise SystemExit(f"embedding service error {resp.status}; use --backend hash")
-        return json.loads(raw)
+            raise SystemExit(f"embedding service error {resp.status}; fix it or rebuild with --backend hash")
+        payload = json.loads(raw)
+        if not isinstance(payload, dict):
+            raise ValueError("reply is not a JSON object")
+        return payload
     except (OSError, http.client.HTTPException, ValueError) as exc:
-        raise SystemExit(f"embedding service unavailable at {embed_socket()!r}: {exc}; use --backend hash") from exc
+        raise SystemExit(
+            f"embedding service unavailable at {embed_socket()!r}: {exc}; fix it or rebuild with --backend hash"
+        ) from exc
     finally:
         conn.close()
 
@@ -119,10 +124,20 @@ def remote_request(method: str, route: str, body: dict | None = None) -> dict:
 def remote_embed(texts: list[str]) -> list[array.array]:
     vectors = []
     for start in range(0, len(texts), REMOTE_BATCH):
-        data = remote_request("POST", "/v1/embeddings", {"input": texts[start : start + REMOTE_BATCH]})
-        for row in sorted(data["data"], key=lambda item: item["index"]):
-            norm = math.sqrt(sum(x * x for x in row["embedding"])) or 1.0
-            vectors.append(array.array("f", (x / norm for x in row["embedding"])))
+        batch = texts[start : start + REMOTE_BATCH]
+        reply = remote_request("POST", "/v1/embeddings", {"input": batch})
+        try:
+            rows = sorted(reply["data"], key=lambda item: item["index"])
+            # A missing vector would silently drop a note from the index.
+            if [row["index"] for row in rows] != list(range(len(batch))):
+                raise ValueError(f"expected {len(batch)} vectors, got {len(rows)}")
+            for row in rows:
+                norm = math.sqrt(sum(x * x for x in row["embedding"])) or 1.0
+                vectors.append(array.array("f", (x / norm for x in row["embedding"])))
+            if not vectors[0] or len({len(vector) for vector in vectors}) != 1:
+                raise ValueError("vectors are empty or differ in size")
+        except (KeyError, TypeError, ValueError, OverflowError) as exc:
+            raise SystemExit(f"embedding service sent an invalid reply: {exc!r}") from exc
     return vectors
 
 
@@ -160,7 +175,11 @@ def connect(db: Path) -> sqlite3.Connection:
     db.parent.mkdir(parents=True, exist_ok=True)
     # The index stores full note bodies, so keep it readable by its owner only.
     db.touch(mode=0o600, exist_ok=True)
-    os.chmod(db, 0o600)
+    for path in (db, Path(f"{db}-wal"), Path(f"{db}-shm")):
+        try:
+            path.chmod(0o600)
+        except FileNotFoundError:
+            pass
     con = sqlite3.connect(db)
     con.row_factory = sqlite3.Row
     con.executescript(
@@ -208,7 +227,7 @@ def markdown_files(vault: Path):
 def rebuild(vault: Path, db: Path, backend: str, model_name: str) -> dict:
     backend = resolve_backend(backend)
     if backend == "remote":
-        model_name = remote_request("GET", "/health").get("model", "remote")
+        model_name = str(remote_request("GET", "/health").get("model") or "remote")
     con = connect(db)
     con.execute("DELETE FROM edges")
     con.execute("DELETE FROM notes_fts")

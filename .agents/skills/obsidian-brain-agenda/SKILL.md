@@ -22,7 +22,7 @@ Process `Diário/` into one grounded view of open work, explicit deadlines, prop
 
 ## Prerequisites
 
-Read `~/.agents/obsidian-brain/config.md` for the vault path before touching the vault. Resolve the current date with `terminal`. Then load `references/task-policy.md`, `references/daily-planning.md`, and `references/safety-and-provenance.md` from this skill directory.
+Read `~/.agents/obsidian-brain/config.md` for the vault path before touching the vault. Expand `~` and environment variables before using file tools. Resolve the current date with `terminal`. Then load `references/task-policy.md`, `references/daily-planning.md`, and `references/safety-and-provenance.md` from this skill directory.
 
 ## Procedure
 

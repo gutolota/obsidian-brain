@@ -26,7 +26,7 @@ Resolve the database path and configured vault. Load `references/link-policy.md`
 ## Procedure
 
 1. Ensure the local index exists and is current enough for the request. Rebuild when needed. Completion: generation time is known.
-2. Run `../obsidian-brain/scripts/knowledge_base.py --db <db> related "<note>" --limit 10` through `terminal`; the path is relative to this skill's directory. Completion: explicit incoming/outgoing links and vector neighbors are returned separately.
+2. Run `python3 ../obsidian-brain/scripts/knowledge_base.py --db <db> related "<note>" --limit 10` through `terminal`; the path is relative to this skill's directory. Completion: explicit incoming/outgoing links and vector neighbors are returned separately.
 3. Read source and candidate notes before explaining a relationship. Completion: semantic claims cite both endpoints.
 4. Report explicit graph links first, then label local-vector neighbors as candidates with scores. Completion: similarity is never described as a proven relationship.
 5. To modify notes, hand candidates to `obsidian-brain:connect`; do not write body links directly. Completion: exploration remains read-only.

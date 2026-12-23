@@ -86,7 +86,9 @@ fi
 
 # ── Install each selected agent ──────────────────────────
 render() {  # render <file> <data_ref>: point the file at this agent's data directory
-  sed "s#~/\.agents/obsidian-brain#$2#g" "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+  local ref
+  ref=$(printf '%s' "$2" | sed 's/[#&\\]/\\&/g')
+  sed "s#~/\.agents/obsidian-brain#$ref#g" "$1" > "$1.tmp" && mv "$1.tmp" "$1"
 }
 
 install_agent() {
@@ -108,7 +110,7 @@ install_agent() {
     # Keep a copy of any installed skill that differs from the new version.
     if [ -d "$target" ] && ! diff -rq -x __pycache__ "$staged" "$target" >/dev/null; then
       mkdir -p "$data_dir/skill-backups/$stamp"
-      cp -R "$target" "$data_dir/skill-backups/$stamp/$skill_name"
+      cp -RH "$target" "$data_dir/skill-backups/$stamp/$skill_name"  # -H: copy the content of a symlinked skill
       echo -e "    ${YELLOW}→${NC} previous $skill_name saved in $data_dir/skill-backups/$stamp"
     fi
     rm -rf "$target"
@@ -126,7 +128,7 @@ install_agent() {
       echo -e "    ${YELLOW}→${NC} $name.md ${DIM}(preserved)${NC}"
     else
       cp "$SCRIPT_DIR/data/$name.md" "$data_dir/$name.md"
-      render "$data_dir/$name.md" "$data_ref"
+      render "$data_dir/$name.md" "$data_dir"  # real path: scripts do not expand variables
       echo -e "    ${GREEN}✓${NC} $name.md ${DIM}(new)${NC}"
     fi
   done
@@ -148,9 +150,12 @@ for idx in "${selected[@]}"; do
     if command -v git &>/dev/null; then
       TEMP=$(mktemp -d)
       if git clone --depth=1 --quiet https://github.com/kepano/obsidian-skills.git "$TEMP" 2>/dev/null; then
-        for skill_dir in "$TEMP/skills/"*/; do
+        found=0
+        for skill_dir in "$TEMP"/skills/*/ "$TEMP"/plugins/*/skills/*/; do
+          [ -f "$skill_dir/SKILL.md" ] || continue
+          found=1
           kep_name=$(basename "$skill_dir")
-          if [ -d "$skill_dir" ] && [ ! -d "$claude_skills_dst/$kep_name" ]; then
+          if [ ! -d "$claude_skills_dst/$kep_name" ]; then
             cp -r "$skill_dir" "$claude_skills_dst/$kep_name"
             echo -e "    ${GREEN}✓${NC} $kep_name"
           else
@@ -158,9 +163,12 @@ for idx in "${selected[@]}"; do
           fi
         done
         rm -rf "$TEMP"
+        if [ "$found" -eq 0 ]; then
+          echo -e "    ${YELLOW}⚠${NC}  No skills found — see https://github.com/kepano/obsidian-skills"
+        fi
       else
         echo -e "    ${YELLOW}⚠${NC}  Clone failed — install manually:"
-        echo -e "    ${DIM}cp -r obsidian-skills/skills/* ~/.claude/skills/${NC}"
+        echo -e "    ${DIM}https://github.com/kepano/obsidian-skills${NC}"
       fi
     else
       echo -e "    ${YELLOW}⚠${NC}  git not found — skipping"

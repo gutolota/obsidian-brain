@@ -9,10 +9,10 @@ ROOT = Path(__file__).parents[1]
 TOKEN = "~/.agents/obsidian-brain"
 
 
-def install(home: Path, choice: str) -> str:
+def install(home: Path, choice: str, git: str = "exit 1") -> str:
     stub = home / "bin"
     stub.mkdir(parents=True, exist_ok=True)
-    (stub / "git").write_text("#!/bin/sh\nexit 1\n")
+    (stub / "git").write_text(f"#!/bin/sh\n{git}\n")
     (stub / "git").chmod(0o755)
     env = {**os.environ, "HOME": str(home), "PATH": f"{stub}:{os.environ['PATH']}"}
     env.pop("HERMES_HOME", None)
@@ -40,7 +40,8 @@ def test_installed_files_point_at_the_agent_data_directory(tmp_path, choice, fol
     text = skill_text(tmp_path / folder / "skills")
     config = (tmp_path / folder / "obsidian-brain" / "config.md").read_text(encoding="utf-8")
     assert expected + "/config.md" in text
-    assert expected + "/knowledge.db" in config
+    # config.md holds a real path, so a script can use it as is.
+    assert f"`{tmp_path / folder}/obsidian-brain/knowledge.db`" in config
     if expected != TOKEN:
         assert TOKEN not in text + config
 
@@ -63,3 +64,13 @@ def test_reinstall_keeps_user_data_and_backs_up_edited_skills(tmp_path):
 def test_repository_has_one_skill_source():
     assert not (ROOT / ".claude" / "skills").exists()
     assert "HERMES_HOME" not in skill_text(ROOT / ".agents" / "skills")
+
+
+@pytest.mark.parametrize("layout", ["skills", "plugins/obsidian/skills"])
+def test_companion_skills_install_from_either_layout(tmp_path, layout):
+    # The stub git creates one skill in the clone target, its last argument.
+    git = f'for d; do :; done; mkdir -p "$d/{layout}/json-canvas"; echo x > "$d/{layout}/json-canvas/SKILL.md"'
+    first = install(tmp_path, "2", git)
+    assert (tmp_path / ".claude/skills/json-canvas/SKILL.md").is_file()
+    assert "already installed" not in first
+    assert "already installed" in install(tmp_path, "2", git)

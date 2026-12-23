@@ -17,6 +17,8 @@ pytestmark = pytest.mark.skipif(not hasattr(socketserver, "UnixStreamServer"), r
 
 
 class Handler(BaseHTTPRequestHandler):
+    rows = None  # override to simulate a broken service
+
     def address_string(self):
         return "unix"
 
@@ -36,7 +38,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         texts = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["input"]
         rows = [{"index": i, "embedding": [3.0, 4.0]} for i in range(len(texts))]
-        self.reply({"data": rows[::-1]})
+        self.reply({"data": rows[::-1] if self.rows is None else self.rows})
 
 
 @pytest.fixture
@@ -81,3 +83,21 @@ def test_missing_socket_fails_with_a_clear_message(tmp_path):
     result = run(tmp_path / "k.db", "build", str(make_vault(tmp_path)), "--backend", "remote", socket_path="/nonexistent.sock")
     assert result.returncode != 0
     assert "embedding service unavailable" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [[], [{"index": 0}], [{"index": 0, "embedding": []}], [{"index": 0, "embedding": ["x"]}]],
+)
+def test_bad_reply_keeps_the_existing_index(tmp_path, embed_socket, monkeypatch, rows):
+    db, vault = tmp_path / "k.db", make_vault(tmp_path)
+    assert run(db, "build", str(vault), socket_path=embed_socket).returncode == 0
+    monkeypatch.setattr(Handler, "rows", rows)
+
+    broken = run(db, "build", str(vault), socket_path=embed_socket)
+
+    assert broken.returncode != 0
+    assert "embedding service" in broken.stderr and "Traceback" not in broken.stderr
+    monkeypatch.setattr(Handler, "rows", None)
+    found = run(db, "search", "conteúdo", socket_path=embed_socket)
+    assert len(json.loads(found.stdout)["results"]) == 1
