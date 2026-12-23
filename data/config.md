@@ -38,7 +38,7 @@
 ## Local Knowledge Base
 
 - **Database path**: `~/.agents/obsidian-brain/knowledge.db`
-- **Embedding backend**: `fastembed`
+- **Embedding backend**: `auto` (a local service when `OBSIDIAN_BRAIN_EMBED_SOCKET` is set, otherwise `fastembed`; `hash` needs no model)
 - **Embedding model**: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`
 - **Embedding dimensions**: `384`
 - **Hybrid retrieval**: `SQLite FTS5 + cosine similarity + wikilink graph`
@@ -70,5 +70,6 @@ aliases: [{{day_of_week}}]
 
 - Edit this file freely — the obsidian-brain skills only read it, never modify `config.md`
 - Paths with `~` are expanded automatically
+- Accented folder names may be stored in another Unicode form on macOS; skills match them after NFC normalization and never rename the folder
 - The "Vault name" field is only used by the obsidian CLI
 - **Windows**: use `C:/Users/<username>/Documents/...` style paths (forward slashes work in most contexts)

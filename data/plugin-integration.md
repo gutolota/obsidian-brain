@@ -40,3 +40,7 @@ Markdown files in the vault remain the source of truth. Plugins provide views, c
 ## Verification
 
 Create a temporary task in a daily note with a unique marker and a Tasks due date, verify that both Tasks and the Dataview dashboard can discover it, then remove the temporary line. Never claim plugin integration is working from configuration files alone.
+
+## Official Obsidian agent skills
+
+Optional companions from [kepano/obsidian-skills](https://github.com/kepano/obsidian-skills): `obsidian-markdown`, `obsidian-bases`, `json-canvas`, `obsidian-cli`, and `defuddle`. Use them for syntax and app operations. The vault conventions in Obsidian Brain take precedence.
