@@ -99,3 +99,15 @@ def test_system_folder_cannot_escape_vault(tmp_path):
     assert traversal.returncode != 0
     assert absolute.returncode != 0
     assert not outside.exists()
+
+
+def test_report_skips_sync_history(tmp_path):
+    vault = tmp_path / "vault"
+    (vault / ".stversions").mkdir(parents=True)
+    (vault / ".stversions" / "Antiga.md").write_text("- [ ] Tarefa antiga\n", encoding="utf-8")
+    (vault / "Nota.md").write_text("- [ ] Tarefa atual\n", encoding="utf-8")
+
+    payload = run_report(vault)
+
+    assert payload["notes"] == 1
+    assert payload["open_tasks"] == 1

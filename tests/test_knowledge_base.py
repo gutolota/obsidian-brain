@@ -1,4 +1,6 @@
 import json
+import os
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -62,3 +64,17 @@ def test_stats_reports_embedding_metadata(tmp_path):
     assert stats["notes"] == 1
     assert stats["embedding_model"] == "deterministic-hash"
     assert stats["embedding_dimensions"] == "1024"
+
+
+def test_index_skips_sync_history_and_is_owner_only(tmp_path):
+    vault = tmp_path / "vault"
+    (vault / ".stversions").mkdir(parents=True)
+    (vault / ".stversions" / "Antiga.md").write_text("# Antiga\n", encoding="utf-8")
+    (vault / "Nota.md").write_text("# Nota\n", encoding="utf-8")
+    db = tmp_path / "knowledge.db"
+
+    built = run_kb(db, "build", str(vault), "--backend", "hash")
+
+    assert built["notes"] == 1
+    if os.name == "posix":
+        assert stat.S_IMODE(db.stat().st_mode) == 0o600

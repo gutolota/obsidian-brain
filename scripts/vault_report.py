@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Iterable
 
 EXCLUDED_PARTS = {
-    ".obsidian", ".git", ".trash", ".venv", "venv", "node_modules",
+    ".obsidian", ".git", ".trash", ".stversions", ".venv", "venv", "node_modules",
     "Templates", "Sistema", "analysis_outputs",
 }
 SENSITIVE_NAME_RE = re.compile(

@@ -8,6 +8,7 @@ import datetime as dt
 import hashlib
 import json
 import math
+import os
 import re
 import sqlite3
 from pathlib import Path
@@ -18,7 +19,7 @@ WORD_RE = re.compile(r"[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9_-]{2,}")
 LINK_RE = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]")
 TAG_RE = re.compile(r"(?<![\w/])#([\wÀ-ÿ][\wÀ-ÿ/-]*)", re.UNICODE)
 EXCLUDED = {
-    ".obsidian", ".git", ".trash", ".venv", "venv", "node_modules",
+    ".obsidian", ".git", ".trash", ".stversions", ".venv", "venv", "node_modules",
     "Templates", "Sistema", "analysis_outputs",
 }
 SENSITIVE_NAME_RE = re.compile(r"(?:senha|password|passwd|credential|secret|token|api[ _-]?key|private[ _-]?key|account)", re.IGNORECASE)
@@ -106,6 +107,9 @@ def cosine_blob(query: array.array, blob: bytes) -> float:
 
 def connect(db: Path) -> sqlite3.Connection:
     db.parent.mkdir(parents=True, exist_ok=True)
+    # The index stores full note bodies, so keep it readable by its owner only.
+    db.touch(mode=0o600, exist_ok=True)
+    os.chmod(db, 0o600)
     con = sqlite3.connect(db)
     con.row_factory = sqlite3.Row
     con.executescript(
